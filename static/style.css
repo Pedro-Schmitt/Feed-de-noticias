@@ -877,7 +877,7 @@ footer { padding-bottom: 24px; }
 .instituicoes-outras > summary:hover { color: var(--cor); }
 .instituicoes-lista li .instituicoes-detalhe + .instituicoes-detalhe { margin-top: 1px; }
 
-/* --- Página única com índice lateral: Brasil e Mundo, Sua região, MPGO, Novidades Legislativas e Jurisprudência --- */
+/* --- Página única com índice lateral: Brasil e Mundo, Sua região, MPGO, Novidades Legislativas, Jurisprudência e Cotações --- */
 .pagina-partes {
   display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px;
   align-items: start; margin-top: 24px;

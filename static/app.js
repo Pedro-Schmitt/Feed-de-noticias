@@ -1977,9 +1977,9 @@ async function carregarCotacoes() {
   } catch { /* fica com a variação diária */ }
 }
 
-// --- Índice lateral: Brasil e Mundo, Sua região, MPGO, Novidades Legislativas e Jurisprudência numa página só ---
+// --- Índice lateral: Brasil e Mundo, Sua região, MPGO, Novidades Legislativas, Jurisprudência e Cotações numa página só ---
 
-const PARTES = ["brasil", "regiao", "mpgo", "legislacao", "jurisprudencia"];
+const PARTES = ["brasil", "regiao", "mpgo", "legislacao", "jurisprudencia", "cotacoes"];
 
 /** Marca no índice a parte que está na tela. */
 function marcarParte(parte) {
