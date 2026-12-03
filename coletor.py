@@ -564,6 +564,37 @@ def _resultado_ou_none(futuro, nome):
         return None
 
 
+_publicado = None
+
+
+def noticias_publicadas():
+    """O /api/noticias do site publicado (uma vez só por execução), ou {}."""
+    global _publicado
+    if _publicado is None:
+        import os
+
+        site = os.environ.get("SITE_PUBLICADO", "https://revista-do-promotor.web.app")
+        try:
+            _publicado = requests.get(f"{site}/api/noticias", timeout=30).json()
+        except Exception:
+            _publicado = {}
+    return _publicado
+
+
+def _resultado_ou_anterior(futuro, nome, chave, erros):
+    """O resultado; se a coleta falhar (o portal do MPGO às vezes não responde), o que o site
+    publicado já mostra, e o motivo da falha fica em `erros`."""
+    try:
+        return futuro.result()
+    except Exception as erro:
+        print(f"[coletor] Falha em {nome}: {erro}")
+        erros[chave] = f"{type(erro).__name__}: {erro}"[:300]
+        anterior = noticias_publicadas().get(chave)
+        if anterior:
+            print(f"[coletor] {nome}: fica o que o site já publicava")
+        return anterior
+
+
 def coletar():
     """Busca todos os feeds em paralelo e devolve as principais notícias de cada editoria."""
     with ThreadPoolExecutor(max_workers=10) as executor:
@@ -628,7 +659,8 @@ def coletar():
             print(f"[coletor] Falha nas notícias de {id_}: {erro}")
             orgaos[id_] = None
 
-    return {
+    erros = {}  # partes do portal do MPGO que falharam nesta execução, com o motivo
+    dados = {
         "atualizado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "fontes": sorted({veiculo for veiculo, _, _ in FEEDS}),
         "total": len(noticias),
@@ -638,11 +670,13 @@ def coletar():
         "juridico": juridico,
         "orgaos": orgaos,
         "informativos": futuro_informativos.result(),
-        "editais": _resultado_ou_none(futuro_editais, "editais do MPGO"),
-        "esump": _resultado_ou_none(futuro_esump, "eventos da ESUMP"),
-        "domp": _resultado_ou_none(futuro_domp, "Diário Oficial do MPGO"),
+        "editais": _resultado_ou_anterior(futuro_editais, "editais do MPGO", "editais", erros),
+        "esump": _resultado_ou_anterior(futuro_esump, "eventos da ESUMP", "esump", erros),
+        "domp": _resultado_ou_anterior(futuro_domp, "Diário Oficial do MPGO", "domp", erros),
         **(_resultado_ou_none(futuro_normas, "CNMP, CNJ e legislação") or {"conselhos": None, "legislacao": None}),
     }
+    dados["erros"] = erros
+    return dados
 
 
 if __name__ == "__main__":

@@ -1058,29 +1058,9 @@ function graficoRetrato(bloco, altura = 320) {
 function desenharDepois(div, dados, layout) {
   requestAnimationFrame(() => {
     if (!window.Plotly || !div.isConnected) return;
-    // Sem zoom pela rodinha do mouse: girar a rodinha sobre o mapa rola a página
+    // Sem zoom pela rodinha do mouse: girar a rodinha sobre o gráfico rola a página
     Plotly.react(div, dados, layoutBase({ hovermode: "closest", ...layout }), { ...configPlotly, displayModeBar: false, scrollZoom: false });
   });
-}
-
-/** O Plotly (d3-geo) quer o contorno externo em sentido horário; ao contrário, pinta o mundo em volta.
- * A malha do IBGE vem nos dois sentidos, conforme o município. */
-function orientar(geometria) {
-  const area = (anel) => somar(anel.map((c, i) => {
-    const d = anel[(i + 1) % anel.length];
-    return c[0] * d[1] - d[0] * c[1];
-  }));
-  const poligono = (aneis) => aneis.map((anel, i) => ((area(anel) > 0) === (i === 0) ? [...anel].reverse() : anel));
-  return geometria.type === "Polygon"
-    ? { type: "Polygon", coordinates: poligono(geometria.coordinates) }
-    : { type: "MultiPolygon", coordinates: geometria.coordinates.map(poligono) };
-}
-
-/** Centro aproximado de um contorno (média dos vértices do maior polígono). */
-function centro(geometria) {
-  const poligonos = geometria.type === "Polygon" ? [geometria.coordinates] : geometria.coordinates;
-  const anel = poligonos.map((p) => p[0]).sort((a, b) => b.length - a.length)[0];
-  return [somar(anel.map((c) => c[0])) / anel.length, somar(anel.map((c) => c[1])) / anel.length];
 }
 
 function blocoViolencia(ind) {
@@ -1121,39 +1101,6 @@ function blocoViolencia(ind) {
     cartao("Taxa por 100 mil hab.", numeroBr(taxaComarca, 1), `Goiás: ${numeroBr(taxaGo, 1)}`, taxaComarca > taxaGo ? "piora" : "melhora"),
   );
   bloco.append(resumo);
-
-  // Mapa: taxa de CVLI dos últimos 12 meses em cada município da comarca
-  const comGeo = municipios.filter(([, m]) => m.geometria);
-  if (comGeo.length) {
-    const mapa = graficoRetrato(bloco, comGeo.length > 1 ? 340 : 260);
-    const n12 = (m) => ultimos(meses.map((_, i) => somar(CVLI.map((e) => m.violencia[e]?.[i]))));
-    desenharDepois(mapa, [{
-      type: "choropleth",
-      geojson: { type: "FeatureCollection", features: comGeo.map(([, m]) => ({ type: "Feature", id: m.codigo, geometry: orientar(m.geometria) })) },
-      featureidkey: "id",
-      locations: comGeo.map(([, m]) => m.codigo),
-      z: comGeo.map(([, m]) => taxa(n12(m), m.populacao)),
-      zmin: 0,
-      zmax: Math.max(taxaGo * 2, ...comGeo.map(([, m]) => taxa(n12(m), m.populacao))),
-      colorscale: [[0, escuro ? "#2b2f36" : "#fff5f0"], [0.5, "#fb6a4a"], [1, "#a50f15"]],
-      marker: { line: { color: escuro ? "#0d1117" : "#ffffff", width: 1.5 } },
-      text: comGeo.map(([nome, m]) => `<b>${nome}</b><br>${numeroBr(n12(m))} mortes violentas em 12 meses<br>` +
-        `${numeroBr(taxa(n12(m), m.populacao), 1)} por 100 mil hab. (Goiás: ${numeroBr(taxaGo, 1)})<br>` +
-        `População: ${numeroBr(m.populacao || 0)}` + rodapeGrafico(`${fonteViolencia}; ${fontePopulacao}`)),
-      hovertemplate: "%{text}<extra></extra>",
-      colorbar: { title: { text: "CVLI/100 mil", side: "right" }, thickness: 12, len: 0.8, tickfont: { color: corSuave } },
-    }, {
-      // Nome de cada município no meio do seu contorno
-      type: "scattergeo", mode: "text", hoverinfo: "skip",
-      lon: comGeo.map(([, m]) => centro(m.geometria)[0]), lat: comGeo.map(([, m]) => centro(m.geometria)[1]),
-      text: comGeo.map(([nome]) => nome),
-      textfont: { color: escuro ? "#ffffff" : "#1d2230", size: 12, family: "system-ui, sans-serif" },
-    }], {
-      showlegend: false,
-      margin: { l: 0, r: 0, t: 8, b: 0 },
-      geo: { fitbounds: "locations", visible: false, bgcolor: "rgba(0,0,0,0)", projection: { type: "mercator" } },
-    });
-  }
 
   // Ano a ano: mortes violentas por tipo, na comarca
   const anos = [...new Set(meses.map((m) => m.slice(0, 4)))];
