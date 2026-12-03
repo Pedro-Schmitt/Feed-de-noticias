@@ -877,25 +877,34 @@ footer { padding-bottom: 24px; }
 .instituicoes-outras > summary:hover { color: var(--cor); }
 .instituicoes-lista li .instituicoes-detalhe + .instituicoes-detalhe { margin-top: 1px; }
 
-/* --- Abas: Brasil e Mundo, Sua região, MPGO e Jurisprudência --- */
-.abas {
-  position: sticky; top: 0; z-index: 20;
-  display: flex; flex-wrap: wrap; gap: 6px;
-  margin: 24px 0 0; padding: 10px 0;
-  background: var(--fundo);
-  border-bottom: 1px solid var(--borda);
+/* --- Página única com índice lateral: Brasil e Mundo, Sua região, MPGO e Jurisprudência --- */
+.pagina-partes {
+  display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px;
+  align-items: start; margin-top: 24px;
 }
-.abas button {
-  font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer;
-  padding: 9px 16px; border-radius: 999px;
-  border: 1px solid var(--borda); background: var(--painel); color: var(--suave);
+.indice {
+  position: sticky; top: 16px; z-index: 20;
+  display: flex; flex-direction: column; gap: 6px;
 }
-.abas button:hover { color: var(--texto); }
-.abas button.ativo { background: var(--texto); border-color: var(--texto); color: var(--painel); }
-.aba > .area:first-child { margin-top: 24px; }
-@media (max-width: 640px) {
-  .abas { gap: 4px; }
-  .abas button { padding: 7px 11px; font-size: 0.85rem; }
+.indice a {
+  display: block; padding: 10px 14px; border-radius: 12px;
+  font-size: 0.92rem; font-weight: 600; line-height: 1.3; color: var(--suave);
+  border: 1px solid var(--borda); background: var(--painel);
+}
+.indice a:hover { color: var(--texto); }
+.indice a.ativo { background: var(--texto); border-color: var(--texto); color: var(--painel); }
+.parte { scroll-margin-top: 16px; }
+.partes > .parte + .parte { margin-top: 36px; }
+.parte > .area:first-child { margin-top: 0; }
+@media (max-width: 900px) {
+  .pagina-partes { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .indice {
+    top: 0; flex-direction: row; gap: 4px; overflow-x: auto;
+    padding: 8px 0; background: var(--fundo); border-bottom: 1px solid var(--borda);
+  }
+  .indice a { flex: none; padding: 7px 12px; border-radius: 999px; font-size: 0.85rem; white-space: nowrap; }
+  .parte { scroll-margin-top: 64px; }
+  .partes > .parte:first-child > .area:first-child { margin-top: 16px; }
 }
 
 /* Aviso dos informativos já publicados pelo tribunal e ainda não comentados */
@@ -950,35 +959,6 @@ footer { padding-bottom: 24px; }
   .retrato-cartoes { grid-template-columns: 1fr; }
 }
 
-/* --- Resumo geral: o essencial de cada aba --- */
-.resumo-grade { align-items: start; }
-.resumo-quadro { display: flex; flex-direction: column; }
-.resumo-corpo { flex: 1; }
-.resumo-subtitulo { margin: 12px 0 6px; font-size: 0.95rem; }
-.resumo-lista { list-style: none; margin: 0; padding: 0; }
-.resumo-lista li { padding: 10px 0; border-bottom: 1px solid var(--borda); }
-.resumo-lista li:last-child { border-bottom: 0; }
-.resumo-lista li.destacado { padding-left: 10px; border-left: 3px solid var(--cor); }
-.resumo-etiquetas { margin: 0 0 4px; }
-.resumo-titulo { display: block; font-weight: 600; font-size: 0.92rem; line-height: 1.4; color: var(--texto); }
-a.resumo-titulo:hover { text-decoration: underline; }
-.resumo-detalhe {
-  margin: 3px 0 0; font-size: 0.8rem; color: var(--suave); line-height: 1.4;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-}
-.resumo-numeros { list-style: none; margin: 4px 0 8px; padding: 0; font-size: 0.86rem; line-height: 1.45; }
-.resumo-numeros li { padding: 6px 0 6px 12px; border-left: 3px solid color-mix(in srgb, var(--cor) 45%, transparent); margin-bottom: 6px; }
-.resumo-numeros a { color: var(--texto); text-decoration: underline; }
-.resumo-numeros .piora { color: var(--baixa); }
-.resumo-numeros .melhora { color: var(--alta); }
-.resumo-grade .nota { margin-top: 6px; font-size: 0.8rem; }
-.resumo-ir {
-  align-self: flex-start; margin-top: 12px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
-  border: 1px solid color-mix(in srgb, var(--cor) 50%, transparent); background: transparent;
-  color: var(--cor); font: inherit; font-size: 0.82rem; font-weight: 600;
-}
-.resumo-ir:hover { background: color-mix(in srgb, var(--cor) 10%, transparent); }
-
 /* --- Selos das instituições: IDEB, lotação e leitos --- */
 .instituicao-selos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .selo-instituicao {
@@ -1008,7 +988,7 @@ a.resumo-titulo:hover { text-decoration: underline; }
 .domp-secoes { margin: 0 0 8px; font-size: 0.78rem; color: var(--suave); line-height: 1.5; }
 .domp-aviso { font-size: 0.75rem; }
 /* Números com fonte e aviso ao passar o mouse */
-.selo-instituicao[title], .instituicoes-indicadores[title], .retrato-cartao[title], .resumo-numeros li[title] { cursor: help; }
+.selo-instituicao[title], .instituicoes-indicadores[title], .retrato-cartao[title] { cursor: help; }
 
 /* Eventos da ESUMP: nome do evento, tipo, horário, local e inscrições */
 .esump-texto a.esump-titulo { font-size: 0.88rem; font-weight: 600; line-height: 1.35; color: var(--texto); }

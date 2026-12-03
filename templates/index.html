@@ -60,31 +60,20 @@
       <div id="promotoria-escolhida" hidden></div>
     </section>
 
-    <nav id="abas" class="abas" role="tablist" aria-label="Partes da revista">
-      <button type="button" role="tab" data-alvo="resumo">Resumo geral</button>
-      <button type="button" role="tab" data-alvo="brasil">Brasil e Mundo</button>
-      <button type="button" role="tab" data-alvo="regiao">Sua região</button>
-      <button type="button" role="tab" data-alvo="mpgo">MPGO</button>
-      <button type="button" role="tab" data-alvo="jurisprudencia">Novidades Legislativas e Jurisprudência</button>
+    <div class="pagina-partes">
+    <nav id="indice" class="indice" aria-label="Partes da revista">
+      <a href="#brasil" data-alvo="brasil">Brasil e Mundo</a>
+      <a href="#regiao" data-alvo="regiao">Sua região</a>
+      <a href="#mpgo" data-alvo="mpgo">MPGO</a>
+      <a href="#jurisprudencia" data-alvo="jurisprudencia">Novidades Legislativas e Jurisprudência</a>
     </nav>
+    <div class="partes">
 
-    <div id="aba-resumo" class="aba" data-aba="resumo" role="tabpanel">
-    <section class="area" id="area-resumo" style="--cor-area: #e8590c">
-      <header class="area-cabecalho">
-        <div>
-          <h2>Resumo geral</h2>
-          <p id="nota-resumo" class="nota">Um compilado de todo o conteúdo relevante para quem só tem 5 minutos</p>
-        </div>
-      </header>
-      <div id="resumo" class="secoes resumo-grade"></div>
-    </section>
-    </div>
-
-    <div id="aba-brasil" class="aba" data-aba="brasil" role="tabpanel" hidden>
+    <div id="parte-brasil" class="parte">
     <section class="area" id="area-gerais" style="--cor-area: #2f6fdb">
       <header class="area-cabecalho">
         <div>
-          <h2>Notícias</h2>
+          <h2>Brasil e Mundo</h2>
         </div>
       </header>
       <div id="secoes" class="secoes"></div>
@@ -94,7 +83,7 @@
       <header class="area-cabecalho">
         <div>
           <h2>Notícias jurídicas e agendas</h2>
-          <p class="nota">As notícias e a agenda do MPGO e do CSMP ficam na aba MPGO.</p>
+          <p class="nota">As notícias e a agenda do MPGO e do CSMP ficam na parte MPGO.</p>
         </div>
       </header>
 
@@ -144,7 +133,7 @@
     </section>
     </div>
 
-    <div id="aba-regiao" class="aba" data-aba="regiao" role="tabpanel" hidden>
+    <div id="parte-regiao" class="parte">
     <section class="area" id="area-regiao" style="--cor-area: #0f9d58">
       <header class="area-cabecalho">
         <div>
@@ -156,7 +145,7 @@
     </section>
     </div>
 
-    <div id="aba-mpgo" class="aba" data-aba="mpgo" role="tabpanel" hidden>
+    <div id="parte-mpgo" class="parte">
     <section class="area" id="area-mpgo" style="--cor-area: #8b5cf6">
       <header class="area-cabecalho">
         <div>
@@ -168,7 +157,7 @@
     </section>
     </div>
 
-    <div id="aba-jurisprudencia" class="aba" data-aba="jurisprudencia" role="tabpanel" hidden>
+    <div id="parte-jurisprudencia" class="parte">
     <section class="area" id="area-jurisprudencia" style="--cor-area: #d6336c">
       <header class="area-cabecalho">
         <div>
@@ -191,6 +180,8 @@
       <p class="nota">Resoluções, recomendações, enunciados e provimentos mais recentes de cada conselho, lidos nos sites oficiais. Os atos do CNMP sobre a carreira e o funcionamento do MP valem para todo membro e aparecem sempre.</p>
       <div id="conselhos" class="secoes"></div>
     </section>
+    </div>
+    </div>
     </div>
   </main>
 
