@@ -380,6 +380,14 @@ def coletar():
             falhas.append(nome)
             # O motivo vai junto no JSON publicado: o log do GitHub Actions só abre logado
             erros[nome] = f"{type(erro).__name__}: {erro}"[:300]
+            if nome == "csmp":
+                # O portal do MPGO não aceita conexões dos servidores do GitHub: vale a cópia
+                # feita num computador no Brasil (copia_mpgo.py)
+                import copia_mpgo
+
+                dados[nome] = copia_mpgo.ler("csmp")
+                if dados[nome]:
+                    falhas.remove(nome)
     dados["falhas"] = falhas
     dados["erros"] = erros
     return dados

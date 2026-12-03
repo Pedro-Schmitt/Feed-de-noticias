@@ -12,6 +12,7 @@ from urllib.parse import quote, urlsplit
 
 import requests
 
+import copia_mpgo
 import domp
 import editais
 import esump
@@ -582,13 +583,18 @@ def noticias_publicadas():
 
 
 def _resultado_ou_anterior(futuro, nome, chave, erros):
-    """O resultado; se a coleta falhar (o portal do MPGO às vezes não responde), o que o site
-    publicado já mostra, e o motivo da falha fica em `erros`."""
+    """O resultado; se a coleta falhar (o portal do MPGO não aceita conexões dos servidores do
+    GitHub), a cópia de dados/mpgo.json (copia_mpgo.py) ou o que o site publicado já mostra.
+    O motivo da falha fica em `erros`."""
     try:
         return futuro.result()
     except Exception as erro:
         print(f"[coletor] Falha em {nome}: {erro}")
         erros[chave] = f"{type(erro).__name__}: {erro}"[:300]
+        copia = copia_mpgo.ler(chave)
+        if copia:
+            print(f"[coletor] {nome}: usa a cópia de dados/mpgo.json")
+            return copia
         anterior = noticias_publicadas().get(chave)
         if anterior:
             print(f"[coletor] {nome}: fica o que o site já publicava")
