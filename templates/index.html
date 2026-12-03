@@ -65,7 +65,8 @@
       <a href="#brasil" data-alvo="brasil">Brasil e Mundo</a>
       <a href="#regiao" data-alvo="regiao">Sua região</a>
       <a href="#mpgo" data-alvo="mpgo">MPGO</a>
-      <a href="#jurisprudencia" data-alvo="jurisprudencia">Novidades Legislativas e Jurisprudência</a>
+      <a href="#legislacao" data-alvo="legislacao">Novidades Legislativas</a>
+      <a href="#jurisprudencia" data-alvo="jurisprudencia">Jurisprudência</a>
     </nav>
     <div class="partes">
 
@@ -157,22 +158,34 @@
     </section>
     </div>
 
-    <div id="parte-jurisprudencia" class="parte">
-    <section class="area" id="area-jurisprudencia" style="--cor-area: #d6336c">
+    <div id="parte-legislacao" class="parte">
+    <section class="area" id="area-legislacao" style="--cor-area: #0f9d58">
       <header class="area-cabecalho">
         <div>
-          <h2>Novidades Legislativas e Jurisprudência</h2>
-          <p class="nota">As leis federais e de Goiás novas; os últimos informativos do STF e do STJ comentados pelo Dizer o Direito, com os julgados de interesse de sua atuação (e o aviso dos já publicados pelos tribunais e ainda não comentados); e os atos normativos mais recentes do CNMP e do CNJ.</p>
+          <h2>Novidades Legislativas</h2>
+          <p class="nota" id="nota-legislacao">Leis federais e de Goiás recentes, pelas ementas.</p>
         </div>
-        <div id="filtro-jurisprudencia" class="alternador" role="group" aria-label="Quais julgados mostrar" hidden>
+        <div class="alternador filtro-materias" role="group" aria-label="Quais leis mostrar" hidden>
           <button type="button" data-filtro="promotoria" class="ativo">Pertinentes às minhas atribuições</button>
           <button type="button" data-filtro="todos">Todos de interesse do MP</button>
         </div>
       </header>
-      <h3 class="subtitulo-area">Novidades legislativas</h3>
-      <p class="nota" id="nota-legislacao">Leis federais e de Goiás recentes, pelas ementas.</p>
       <div id="legislacao" class="secoes"></div>
+    </section>
+    </div>
 
+    <div id="parte-jurisprudencia" class="parte">
+    <section class="area" id="area-jurisprudencia" style="--cor-area: #d6336c">
+      <header class="area-cabecalho">
+        <div>
+          <h2>Jurisprudência</h2>
+          <p class="nota">Os últimos informativos do STF e do STJ comentados pelo Dizer o Direito, com os julgados de interesse de sua atuação (e o aviso dos já publicados pelos tribunais e ainda não comentados); e os atos normativos mais recentes do CNMP e do CNJ.</p>
+        </div>
+        <div class="alternador filtro-materias" role="group" aria-label="Quais julgados mostrar" hidden>
+          <button type="button" data-filtro="promotoria" class="ativo">Pertinentes às minhas atribuições</button>
+          <button type="button" data-filtro="todos">Todos de interesse do MP</button>
+        </div>
+      </header>
       <h3 class="subtitulo-area">Informativos de jurisprudência</h3>
       <div id="informativos" class="secoes"></div>
 
@@ -180,6 +193,7 @@
       <p class="nota">Resoluções, recomendações, enunciados e provimentos mais recentes de cada conselho, lidos nos sites oficiais. Os atos do CNMP sobre a carreira e o funcionamento do MP valem para todo membro e aparecem sempre.</p>
       <div id="conselhos" class="secoes"></div>
     </section>
+    </div>
     </div>
     </div>
     </div>

@@ -521,9 +521,10 @@ function montarInformativos() {
   container.replaceChildren();
   // O filtro só aparece com promotoria escolhida que não seja de atuação plena
   const perfil = perfilPromotorias();
-  const filtro = document.getElementById("filtro-jurisprudencia");
-  filtro.hidden = !perfil || perfil.plena;
-  filtro.querySelectorAll("button").forEach((b) => b.classList.toggle("ativo", b.dataset.filtro === filtroJurisprudencia));
+  for (const filtro of document.querySelectorAll(".filtro-materias")) {
+    filtro.hidden = !perfil || perfil.plena;
+    filtro.querySelectorAll("button").forEach((b) => b.classList.toggle("ativo", b.dataset.filtro === filtroJurisprudencia));
+  }
   for (const [id, nome] of [["stf", "STF"], ["stj", "STJ"]]) {
     const lista = noticias.informativos?.[id];
     const painel = elemento("section", "painel secao informativo");
@@ -2029,9 +2030,9 @@ async function carregarCotacoes() {
   } catch { /* fica com a variação diária */ }
 }
 
-// --- Índice lateral: Brasil e Mundo, Sua região, MPGO e Jurisprudência numa página só ---
+// --- Índice lateral: Brasil e Mundo, Sua região, MPGO, Novidades Legislativas e Jurisprudência numa página só ---
 
-const PARTES = ["brasil", "regiao", "mpgo", "jurisprudencia"];
+const PARTES = ["brasil", "regiao", "mpgo", "legislacao", "jurisprudencia"];
 
 /** Marca no índice a parte que está na tela. */
 function marcarParte(parte) {
@@ -2101,12 +2102,15 @@ setInterval(carregarAgendas, RECARREGAR_MS);
 // Mantém o "há X min" em dia entre uma recarga e outra
 setInterval(() => noticias && atualizarSubtitulo(), 60 * 1000);
 
-document.getElementById("filtro-jurisprudencia").addEventListener("click", (evento) => {
-  const botao = evento.target.closest("button[data-filtro]");
-  if (!botao) return;
-  filtroJurisprudencia = botao.dataset.filtro;
-  if (noticias) montarInformativos();
-});
+// O filtro aparece nas Novidades Legislativas e na Jurisprudência e vale para as duas
+for (const filtro of document.querySelectorAll(".filtro-materias")) {
+  filtro.addEventListener("click", (evento) => {
+    const botao = evento.target.closest("button[data-filtro]");
+    if (!botao) return;
+    filtroJurisprudencia = botao.dataset.filtro;
+    if (noticias) montarInformativos();
+  });
+}
 
 // Switch de tema: marcado = escuro. A escolha fica salva; sem escolha, fica o claro
 const switchTema = document.getElementById("alternar-tema");
