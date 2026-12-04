@@ -1007,7 +1007,7 @@ function painelInstituicoes(dados, perfil) {
   const outras = inst.tipos.filter((t) => !ligadas.includes(t));
   const dono = promotoriasAtuais.length > 1 ? "das suas promotorias" : "da sua promotoria";
   painel.append(elemento("p", "nota nota-local",
-    `Por cidade, primeiro as ligadas às matérias ${dono}, com o endereço, o telefone e o mapa de cada instituição. Clique no título para abrir ou recolher tudo; cada tipo também abre e fecha sozinho. ` +
+    `Por cidade, primeiro as ligadas às matérias ${dono}, com o endereço, o telefone e o mapa de cada instituição. Clique no título para abrir ou recolher as listas; cada tipo também abre e fecha sozinho. ` +
     "Os selos mostram o IDEB de cada escola (verde: igual ou acima da mediana das escolas públicas de Goiás; laranja: abaixo), a lotação das unidades prisionais e de acolhimento e os leitos de cada hospital."));
   for (const [municipio, porTipo] of Object.entries(inst.municipios)) {
     const cidade = elemento("section", "instituicoes-cidade");
@@ -1031,9 +1031,13 @@ function painelInstituicoes(dados, perfil) {
   }
   const fontes = [...Object.values(inst.fontes || {}), ind?.fontes?.saude].filter(Boolean);
   if (fontes.length) painel.append(elemento("p", "nota instituicoes-fontes", `Fontes: ${fontes.join("; ")}.`));
-  // Fechado de início; o título abre (ou recolhe) tudo de uma vez: cidades, tipos e as "outras"
+  // Fechado de início; o título abre (ou recolhe) de uma vez os tipos de cada cidade. As "outras
+  // instituições, fora das suas matérias" seguem fechadas até o clique no próprio título delas
   return tornarRecolhivel(painel, (aberto, corpo) => {
-    corpo.querySelectorAll("details").forEach((d) => { d.open = aberto; });
+    corpo.querySelectorAll("details").forEach((d) => {
+      if (!aberto) d.open = false;
+      else if (!d.matches(".instituicoes-outras, .instituicoes-outras details")) d.open = true;
+    });
   });
 }
 
@@ -1041,11 +1045,14 @@ function painelInstituicoes(dados, perfil) {
 
 // Crimes violentos letais intencionais (CVLI), como no Anuário de Segurança Pública
 const CVLI = ["Homicídio doloso", "Feminicídio", "Latrocínio", "Lesão corporal seguida de morte"];
-const ORDEM_VIOLENCIA = [...CVLI, "Tentativa de homicídio", "Tentativa de feminicídio", "Mortes no trânsito",
-  "Suicídio", "Mandados de prisão cumpridos"];
+// Os crimes somados no total: as mortes violentas e as tentativas (o SINESP publica por município
+// também as mortes no trânsito, os suicídios e os mandados de prisão, que não entram na soma)
+const CRIMES = [...CVLI, "Tentativa de homicídio", "Tentativa de feminicídio"];
+const ORDEM_VIOLENCIA = [...CRIMES, "Mortes no trânsito", "Suicídio", "Mandados de prisão cumpridos"];
 const CORES_VIOLENCIA = {
   "Homicídio doloso": "#c92a2a", "Feminicídio": "#d6336c", "Latrocínio": "#e8590c",
-  "Lesão corporal seguida de morte": "#f08c00",
+  "Lesão corporal seguida de morte": "#f08c00", "Tentativa de homicídio": "#7048e8",
+  "Tentativa de feminicídio": "#ae3ec9",
 };
 const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
@@ -1102,7 +1109,7 @@ function blocoViolencia(ind, cidade = null) {
   const meses = ind.meses;
   const bloco = blocoRetrato(null,
     `Crimes contra a vida e outros eventos registrados pelas polícias, mês a mês, de ${mesBr(meses[0])} a ${mesBr(meses[meses.length - 1])}. ` +
-    "Mortes violentas intencionais (CVLI) = homicídio doloso, feminicídio, latrocínio e lesão corporal seguida de morte. " +
+    "Crimes = homicídio doloso, feminicídio, latrocínio, lesão corporal seguida de morte (as mortes violentas intencionais, CVLI) e as tentativas de homicídio e de feminicídio; mortes no trânsito, suicídios e mandados de prisão ficam só na tabela. " +
     "Em municípios pequenos poucos casos mudam muito a taxa: compare períodos de 12 meses.");
   if (!meses.length || !municipios.length) {
     bloco.append(elemento("p", "vazio", "Dados de segurança pública indisponíveis."));
@@ -1113,13 +1120,15 @@ function blocoViolencia(ind, cidade = null) {
   const ultimos = (serie) => somar(serie.slice(-12));
   const anteriores = (serie) => somar(serie.slice(-24, -12));
   const taxa = (n, pop) => (pop ? (n / pop) * 100000 : 0);
-  const cvli = meses.map((_, i) => somar(CVLI.map((e) => serieComarca(e)[i])));
-  const cvliGo = meses.map((_, i) => somar(CVLI.map((e) => ind.goias.violencia[e]?.[i])));
+  const soma = (tipos, serie) => meses.map((_, i) => somar(tipos.map((e) => serie(e)?.[i])));
+  const crimes = soma(CRIMES, serieComarca);
+  const cvli = soma(CVLI, serieComarca);
+  const crimesGo = soma(CRIMES, (e) => ind.goias.violencia[e]);
 
-  // Resumo: CVLI dos últimos 12 meses, taxa e comparação com Goiás
-  const v = variacao(ultimos(cvli), anteriores(cvli));
-  const taxaComarca = taxa(ultimos(cvli), populacao);
-  const taxaGo = taxa(ultimos(cvliGo), ind.goias.populacao);
+  // Resumo: total de crimes dos últimos 12 meses, tendência, taxa e comparação com Goiás
+  const v = variacao(ultimos(crimes), anteriores(crimes));
+  const taxaComarca = taxa(ultimos(crimes), populacao);
+  const taxaGo = taxa(ultimos(crimesGo), ind.goias.populacao);
   const resumo = elemento("div", "retrato-cartoes");
   const fonteViolencia = ind.fontes?.violencia || "SINESP VDE (Ministério da Justiça)";
   const fontePopulacao = ind.fontes?.populacao || "IBGE";
@@ -1130,23 +1139,24 @@ function blocoViolencia(ind, cidade = null) {
     return c;
   };
   resumo.append(
-    cartao("Mortes violentas (12 meses)", numeroBr(ultimos(cvli)), `${numeroBr(anteriores(cvli))} nos 12 meses anteriores`),
+    cartao("Crimes (12 meses)", numeroBr(ultimos(crimes)),
+      `${numeroBr(anteriores(crimes))} nos 12 meses anteriores · ${numeroBr(ultimos(cvli))} ${ultimos(cvli) === 1 ? "morte violenta" : "mortes violentas"}`),
     cartao("Tendência", v.texto, "últimos 12 meses × 12 anteriores", v.classe),
     cartao("Taxa por 100 mil hab.", numeroBr(taxaComarca, 1), `Goiás: ${numeroBr(taxaGo, 1)}`, taxaComarca > taxaGo ? "piora" : "melhora"),
   );
   bloco.append(resumo);
 
-  // Na comarca inteira, cada cidade numa linha: mortes violentas e taxa
+  // Na comarca inteira, cada cidade numa linha: crimes e taxa
   if (!cidade && todos.length > 1) {
     const porCidade = elemento("table", "retrato-tabela");
     porCidade.title = dica([], `${fonteViolencia}; população: ${fontePopulacao}`);
     const cabCidade = elemento("tr");
-    ["Município", "População", "Mortes violentas (12 meses)", "12 anteriores", "Tendência", "Por 100 mil"].forEach((x) => cabCidade.append(elemento("th", "", x)));
+    ["Município", "População", "Crimes (12 meses)", "12 anteriores", "Tendência", "Por 100 mil"].forEach((x) => cabCidade.append(elemento("th", "", x)));
     porCidade.append(elemento("thead"));
     porCidade.tHead.append(cabCidade);
     const corpoCidade = elemento("tbody");
     for (const [nome, m] of todos) {
-      const serie = meses.map((_, i) => somar(CVLI.map((e) => m.violencia[e]?.[i])));
+      const serie = soma(CRIMES, (e) => m.violencia[e]);
       const va = variacao(ultimos(serie), anteriores(serie));
       const t12 = taxa(ultimos(serie), m.populacao);
       const tr = elemento("tr");
@@ -1161,12 +1171,12 @@ function blocoViolencia(ind, cidade = null) {
     bloco.append(rolagemCidade);
   }
 
-  // Ano a ano: mortes violentas por tipo
+  // Ano a ano: crimes por tipo, empilhados (a altura da barra é o total)
   const anos = [...new Set(meses.map((m) => m.slice(0, 4)))];
   const ultimoMes = meses[meses.length - 1];
   const rotuloAno = (a) => (a === ultimoMes.slice(0, 4) && !ultimoMes.endsWith("-12") ? `${a} (até ${mesBr(ultimoMes).split("/")[0]})` : a);
   const porAno = graficoRetrato(bloco, 280);
-  desenharDepois(porAno, CVLI.map((evento) => {
+  desenharDepois(porAno, CRIMES.map((evento) => {
     const serie = serieComarca(evento);
     return {
       type: "bar", name: evento, marker: { color: CORES_VIOLENCIA[evento] },
@@ -1175,7 +1185,7 @@ function blocoViolencia(ind, cidade = null) {
       hovertemplate: `${evento}: %{y}${rodapeGrafico(fonteViolencia)}<extra>%{x}</extra>`,
     };
   }), {
-    barmode: "stack", title: { text: `Mortes violentas por ano, ${onde}`, font: { size: 14 } },
+    barmode: "stack", title: { text: `Crimes por ano, ${onde}`, font: { size: 14 } },
     margin: { l: 40, r: 10, t: 40, b: 40 }, xaxis: { type: "category", gridcolor: corGrade },
     yaxis: { gridcolor: corGrade, rangemode: "tozero" },
     legend: { orientation: "h", y: -0.18 },
@@ -1345,12 +1355,12 @@ function painelCamara(nome, dados) {
 function blocoEleitos(eleitos, titulo) {
   const div = elemento("div", "vereadores");
   div.append(elemento("h4", "", `${titulo ? `${titulo} · ` : ""}Vereadores eleitos em 2024 (${eleitos.length})`));
-  const ul = elemento("ul", "vereadores-lista");
+  const ul = elemento("ul", "vereadores-lista eleitos-lista");
   for (const v of eleitos) {
     const li = elemento("li");
-    const texto = elemento("span", "vereador-texto");
+    const texto = elemento("span", "vereador-texto eleito");
     texto.append(elemento("span", "vereador-nome", v.nome), elemento("span", "etiqueta", v.partido));
-    li.append(elemento("span", "vereador-foto", v.nome[0] || "?"), texto);
+    li.append(texto);
     ul.append(li);
   }
   div.append(ul);
