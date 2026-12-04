@@ -819,7 +819,11 @@ footer { padding-bottom: 24px; }
 
 /* --- Instituições que merecem acompanhamento --- */
 .instituicoes, .retrato { grid-column: 1 / -1; }
-.instituicoes-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; align-items: start; }
+/* Duas colunas que se equilibram pela altura (cada tipo vai para onde houver espaço, sem buracos);
+   com um tipo só, ele ocupa a largura toda */
+.instituicoes-grade { columns: 2; column-gap: 16px; }
+.instituicoes-grade:not(:has(> :nth-child(2))) { columns: 1; }
+.instituicoes-grade > * { break-inside: avoid; margin-bottom: 10px; }
 .instituicoes-grupo { border: 1px solid var(--borda); border-radius: 12px; padding: 0 14px; }
 .instituicoes-grupo > summary {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -841,7 +845,7 @@ footer { padding-bottom: 24px; }
 .instituicoes-fontes { margin: 12px 0 0; font-size: 0.78rem; }
 .informativo-comentado { margin-top: 2px; }
 @media (max-width: 760px) {
-  .instituicoes-grade { grid-template-columns: 1fr; }
+  .instituicoes-grade { columns: 1; }
   .outra-promotoria { flex-direction: column; align-items: flex-start; }
 }
 

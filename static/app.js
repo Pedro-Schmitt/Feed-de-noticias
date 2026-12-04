@@ -782,7 +782,7 @@ function painelRadar(dados, promotoria) {
   const painel = elemento("section", "painel secao radar");
   painel.style.setProperty("--cor", "#e8590c");
   const titulo = elemento("h2", "titulo-radar");
-  titulo.append(iconeRadar(), "Radar de acontecimentos na comarca");
+  titulo.append("Radar de acontecimentos na comarca", iconeRadar());
   painel.append(titulo);
   painel.append(elemento("p", "nota nota-local", promotoria.plena
     ? "Fatos da comarca que podem exigir a atuação da promotoria."
