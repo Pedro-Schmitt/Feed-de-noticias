@@ -43,6 +43,8 @@ SITE_PUBLICADO = os.environ.get("SITE_PUBLICADO", "https://revista-do-promotor.w
 SITE_ANTIGO = "https://feed-de-atualizacoes---pedro.web.app"  # hoje redireciona para o novo
 
 JANELA = timedelta(days=10)
+JANELA_RADAR = timedelta(days=30)  # o radar da comarca guarda os fatos dos últimos 30 dias
+RADAR_MAXIMO = 60                  # fatos guardados por comarca no radar
 CIDADES_POR_BUSCA = 7       # buscas longas demais fazem o Google devolver menos resultados
 BUSCAS_POR_EXECUCAO = 90    # por execução do site estático (~2h15 para renovar as ~400 buscas)
 PAUSA_ENTRE_BUSCAS = 1.0    # segundos, para não parecer um robô apressado ao Google
@@ -363,7 +365,7 @@ def montar_mapa():
     def ambiguo(nome):
         return nome in NOMES_COMUNS or _sem_acento(nome) in fora_de_goias
 
-    def buscas(cidades):
+    def buscas(cidades, dias=10):
         unicas = [c for c in cidades if not ambiguo(c)]
         ambiguas = [c for c in cidades if ambiguo(c)]
         resultado = []
@@ -371,7 +373,7 @@ def montar_mapa():
             for i in range(0, len(grupo), CIDADES_POR_BUSCA):
                 fatia = grupo[i:i + CIDADES_POR_BUSCA]
                 frases = " OR ".join(f'"em {c}" OR "de {c}"' for c in fatia)
-                resultado.append(f"({frases}){' Goiás' if exige_goias else ''} when:10d")
+                resultado.append(f"({frases}){' Goiás' if exige_goias else ''} when:{dias}d")
         return resultado
 
     locais, comarcas = {}, {}
@@ -384,10 +386,10 @@ def montar_mapa():
         cidade = municipio["municipio-nome"]
         id_cidade = "cidade-" + _slug(cidade)
         if cidade == "Goiás":  # a antiga capital: "em Goiás" pegaria o estado inteiro
-            busca_cidade = ['("Cidade de Goiás" OR "Goiás Velho") when:10d']
+            busca_cidade = ['("Cidade de Goiás" OR "Goiás Velho") when:30d']
         else:
             frases = f'"em {cidade}" OR "de {cidade}" OR "{cidade}-GO" OR "{cidade} (GO)"'
-            busca_cidade = [f"({frases}){' Goiás' if ambiguo(cidade) else ''} when:10d"]
+            busca_cidade = [f"({frases}){' Goiás' if ambiguo(cidade) else ''} when:30d"]
         # Os outros municípios atendidos pela comarca (os distritos ficam de fora: nomes como
         # "Caiçara" ou "São João" trariam notícias de qualquer lugar)
         atendidos = []
@@ -400,7 +402,7 @@ def montar_mapa():
             "nome": f"Comarca de {cidade}" if atendidos else cidade,
             "tipo": "cidade",
             "municipios": todas,
-            "buscas": busca_cidade + buscas(atendidos),
+            "buscas": busca_cidade + buscas(atendidos, 30),
         }
 
         # Câmaras de vereadores de todos os municípios da comarca
@@ -431,17 +433,31 @@ def montar_mapa():
 # --- Notícias de cada local ---
 
 def noticias_do_local(local):
-    """As 20 principais notícias recentes de uma cidade ou região (a página mostra cinco de início)."""
+    """As 20 principais notícias recentes (10 dias) de uma cidade ou região (a página mostra cinco
+    de início) e todas as achadas pelas buscas (as da comarca cobrem 30 dias, para o radar)."""
     limite = (datetime.now(timezone.utc) - JANELA).isoformat()
     itens, vistos = [], set()
     for busca in local["buscas"]:
         for noticia in coletor.buscar_google_noticias(busca):
-            if noticia["data"] >= limite and noticia["link"] not in vistos:
+            if noticia["link"] not in vistos:
                 vistos.add(noticia["link"])
                 itens.append(noticia)
         time.sleep(PAUSA_ENTRE_BUSCAS)
     itens.sort(key=lambda n: n["data"], reverse=True)
-    return coletor.escolher_juridicas(itens, coletor.POR_EDITORIA)
+    recentes = [n for n in itens if n["data"] >= limite]
+    return coletor.escolher_juridicas(recentes, coletor.POR_EDITORIA), itens
+
+
+def fatos_do_radar(achadas, anteriores):
+    """Os fatos do radar da comarca nos últimos 30 dias: os das buscas de agora que tocam alguma
+    matéria, somados aos guardados nas execuções anteriores que ainda estão na janela."""
+    limite = (datetime.now(timezone.utc) - JANELA_RADAR).isoformat()
+    novas = coletor.escolher_juridicas([n for n in achadas if n["data"] >= limite and materias_da_noticia(n)],
+                                       RADAR_MAXIMO)
+    links = {n["link"] for n in novas}
+    fatos = novas + [n for n in anteriores if n["data"] >= limite and n["link"] not in links]
+    fatos.sort(key=lambda n: n["data"], reverse=True)
+    return fatos[:RADAR_MAXIMO]
 
 
 def atualizar_estado(mapa, estado, orcamento=BUSCAS_POR_EXECUCAO):
@@ -457,18 +473,23 @@ def atualizar_estado(mapa, estado, orcamento=BUSCAS_POR_EXECUCAO):
         if gastas and gastas + len(local["buscas"]) > orcamento:
             break
         try:
-            noticias = noticias_do_local(local)
+            noticias, achadas = noticias_do_local(local)
         except Exception as erro:  # Google recusou: para por aqui e tenta na próxima execução
             print(f"[regional] Falha em {local['nome']}: {erro}")
             break
+        fatos = None
         if local["tipo"] == "cidade":
-            analisar_radar(local, noticias, estado.get(id_, {}).get("noticias", []))
+            antigo = estado.get(id_, {})
+            # Na primeira vez, o radar começa pelas notícias guardadas (as de 10 dias)
+            fatos = fatos_do_radar(achadas, antigo.get("radar", antigo.get("noticias", [])))
+            analisar_radar(local, fatos, antigo.get("radar", []) + antigo.get("noticias", []))
         estado[id_] = {
             "nome": local["nome"],
             "tipo": local["tipo"],
             **({"municipios": local["municipios"]} if "municipios" in local else {}),
             "atualizado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "noticias": noticias,
+            **({"radar": fatos} if fatos is not None else {}),
         }
         gastas += len(local["buscas"])
     return gastas
@@ -526,8 +547,11 @@ def dados_promotorias(mapa):
 def arquivo_do_local(local, dados, agendas):
     """O que a página recebe de um local: as notícias guardadas mais o radar e as agendas."""
     if local["tipo"] == "cidade":
-        # O radar da página filtra estas notícias pelas matérias da promotoria escolhida
-        dados = dados and {**dados, "noticias": [{**n, "materias": _materias_radar(n)} for n in dados["noticias"]]}
+        # O radar da página filtra estes fatos (30 dias) pelas matérias da promotoria escolhida; antes
+        # da primeira coleta com o radar próprio, usa as notícias da comarca
+        if dados:
+            fatos = dados.get("radar", dados["noticias"])
+            dados = {**dados, "radar": [{**n, "materias": _materias_radar(n)} for n in fatos]}
         # As instituições da comarca valem mesmo antes da primeira coleta das notícias
         dados = {"nome": local["nome"], "tipo": "cidade", "noticias": None, **(dados or {}),
                  "municipios": local["municipios"], "instituicoes": instituicoes.das_cidades(local["municipios"]),

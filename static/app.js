@@ -761,24 +761,43 @@ async function mostrarRegioes() {
 
 const NOTICIAS_CAMARA = 3;
 
-/** Radar: notícias da comarca ligadas às matérias das atribuições da promotoria. */
+/** Pequeno símbolo de radar (círculos e o feixe), na cor do painel. */
+function iconeRadar() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "icone-radar");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = '<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
+    '<circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".7"/>' +
+    '<circle cx="12" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/>' +
+    '<path d="M12 12 L12 2 A10 10 0 0 1 21.5 9 Z" fill="currentColor" opacity=".35"/>' +
+    '<line x1="12" y1="12" x2="21.5" y2="9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<circle cx="16.5" cy="6.8" r="1.3" fill="currentColor"/>';
+  return svg;
+}
+
+/** Radar: notícias da comarca (últimos 30 dias) ligadas às matérias das atribuições da promotoria. */
 function painelRadar(dados, promotoria) {
   const painel = elemento("section", "painel secao radar");
   painel.style.setProperty("--cor", "#e8590c");
-  painel.append(elemento("h2", "", "Radar de acontecimentos na comarca"));
+  const titulo = elemento("h2", "titulo-radar");
+  titulo.append(iconeRadar(), "Radar de acontecimentos na comarca");
+  painel.append(titulo);
   painel.append(elemento("p", "nota nota-local", promotoria.plena
     ? "Fatos da comarca que podem exigir a atuação da promotoria."
     : "Fatos da comarca que podem exigir atuação nas atribuições da sua promotoria."));
-  if (!dados?.noticias) {
+  const fatos = dados?.radar || dados?.noticias;
+  if (!fatos) {
     painel.append(elemento("p", "vazio", "As notícias da comarca ainda estão sendo coletadas. Volte em algumas horas."));
     return painel;
   }
   const minhas = new Set(promotoria.materias);
-  const achadas = dados.noticias
+  const achadas = fatos
     .map((n) => ({ ...n, pertinentes: (n.materias || []).filter((m) => minhas.has(m)) }))
     .filter((n) => n.pertinentes.length);
   if (!achadas.length) {
-    painel.append(elemento("p", "vazio", "Nenhum fato ligado às suas atribuições nas notícias dos últimos 10 dias."));
+    painel.append(elemento("p", "vazio", "Nenhum fato ligado às suas atribuições nas notícias dos últimos 30 dias."));
     return painel;
   }
   const ul = elemento("ul", "radar-lista lista-rolagem");
@@ -960,12 +979,6 @@ function grupoInstituicoes(tipo, itens, municipio, perfil, ctx = {}) {
   const resumo = elemento("summary");
   resumo.append(elemento("span", "instituicoes-nome", tipo.nome), elemento("span", "instituicoes-conta", String(itens.length)));
   grupo.append(resumo);
-  const materias = elemento("p", "radar-etiquetas");
-  tipo.materias.forEach((m) => {
-    const casa = !perfil.plena && perfil.materias.includes(m);
-    materias.append(elemento("span", casa ? "etiqueta andamento" : "etiqueta", m), " ");
-  });
-  grupo.append(materias);
   const indicadores = tipo.id === "saude" ? linhaSaudeMunicipio(municipio, ctx) : null;
   if (indicadores) grupo.append(indicadores);
   const ul = elemento("ul", "instituicoes-lista lista-rolagem");

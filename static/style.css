@@ -833,7 +833,6 @@ footer { padding-bottom: 24px; }
   flex: none; min-width: 28px; padding: 2px 8px; border-radius: 999px; text-align: center; font-size: 0.8rem;
   background: color-mix(in srgb, var(--cor) 12%, transparent); color: var(--cor);
 }
-.instituicoes-grupo > .radar-etiquetas { margin: -4px 0 8px; }
 .instituicoes-lista { list-style: none; margin: 0 0 12px; padding: 0; max-height: 360px; }
 .instituicoes-lista li { display: flex; flex-direction: column; padding: 7px 0; border-top: 1px solid var(--borda); }
 .instituicoes-lista a { font-size: 0.9rem; font-weight: 500; color: var(--texto); }
@@ -938,8 +937,8 @@ footer { padding-bottom: 24px; }
 .instituicao { display: flex; flex-direction: column; }
 .instituicao-nome { font-size: 0.9rem; font-weight: 500; }
 .instituicao-contato { margin: 3px 0 0; font-size: 0.76rem; line-height: 1.4; color: var(--suave); }
-.instituicao-contato a { color: var(--cor); font-weight: 600; }
-.instituicao-contato a:hover { text-decoration: underline; }
+.instituicao-contato a { font-size: inherit; font-weight: inherit; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.instituicao-contato a:hover { color: var(--texto); }
 
 /* --- Retrato da comarca: violência, lotação, IDEB e saúde --- */
 .retrato-bloco { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borda); }
@@ -1050,3 +1049,5 @@ footer { padding-bottom: 24px; }
 .vereador-nome { color: var(--texto); font-weight: 600; }
 .eleitos-lista li { padding: 3px 0; }
 .vereador-texto.eleito { flex-direction: row; align-items: center; gap: 6px; flex-wrap: wrap; }
+.titulo-radar { display: flex; align-items: center; gap: 8px; }
+.icone-radar { width: 1.15em; height: 1.15em; flex: none; color: var(--cor); }
