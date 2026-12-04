@@ -924,6 +924,34 @@ function itemInstituicao(i, municipio, selos = []) {
   return li;
 }
 
+/** Painel que abre e fecha pelo título (h2), começando fechado. `aoAlternar(aberto, corpo)` roda
+ * a cada clique. */
+function tornarRecolhivel(painel, aoAlternar) {
+  const titulo = painel.querySelector(":scope > h2");
+  const corpo = elemento("div", "recolhivel-corpo");
+  while (titulo.nextSibling) corpo.append(titulo.nextSibling);
+  corpo.hidden = true;
+  const botao = elemento("button", "recolhivel-botao");
+  botao.type = "button";
+  botao.setAttribute("aria-expanded", "false");
+  const rotulo = elemento("span", "recolhivel-titulo");
+  rotulo.append(...titulo.childNodes);
+  const acao = elemento("span", "recolhivel-acao", "Mostrar");
+  botao.append(rotulo, acao);
+  titulo.append(botao);
+  painel.classList.add("recolhivel");
+  painel.append(corpo);
+  botao.addEventListener("click", () => {
+    const abrir = corpo.hidden;
+    corpo.hidden = !abrir;
+    botao.setAttribute("aria-expanded", String(abrir));
+    acao.textContent = abrir ? "Recolher" : "Mostrar";
+    painel.classList.toggle("aberto", abrir);
+    aoAlternar?.(abrir, corpo);
+  });
+  return painel;
+}
+
 /** Um tipo de instituição (escolas, saúde, CRAS...) de uma cidade, como lista que abre e fecha.
  * As unidades de saúde vêm divididas em grupos (tipo da unidade); as escolas só vêm na ordem
  * federais, estaduais, municipais e privadas, sem títulos de grupo. */
@@ -979,7 +1007,7 @@ function painelInstituicoes(dados, perfil) {
   const outras = inst.tipos.filter((t) => !ligadas.includes(t));
   const dono = promotoriasAtuais.length > 1 ? "das suas promotorias" : "da sua promotoria";
   painel.append(elemento("p", "nota nota-local",
-    `Por cidade, primeiro as ligadas às matérias ${dono}. Clique num tipo para ver a lista, com o endereço, o telefone e o mapa de cada instituição. ` +
+    `Por cidade, primeiro as ligadas às matérias ${dono}, com o endereço, o telefone e o mapa de cada instituição. Clique no título para abrir ou recolher tudo; cada tipo também abre e fecha sozinho. ` +
     "Os selos mostram o IDEB de cada escola (verde: igual ou acima da mediana das escolas públicas de Goiás; laranja: abaixo), a lotação das unidades prisionais e de acolhimento e os leitos de cada hospital."));
   for (const [municipio, porTipo] of Object.entries(inst.municipios)) {
     const cidade = elemento("section", "instituicoes-cidade");
@@ -1003,7 +1031,10 @@ function painelInstituicoes(dados, perfil) {
   }
   const fontes = [...Object.values(inst.fontes || {}), ind?.fontes?.saude].filter(Boolean);
   if (fontes.length) painel.append(elemento("p", "nota instituicoes-fontes", `Fontes: ${fontes.join("; ")}.`));
-  return painel;
+  // Fechado de início; o título abre (ou recolhe) tudo de uma vez: cidades, tipos e as "outras"
+  return tornarRecolhivel(painel, (aberto, corpo) => {
+    corpo.querySelectorAll("details").forEach((d) => { d.open = aberto; });
+  });
 }
 
 // --- Violência e segurança pública na comarca ---
@@ -1063,8 +1094,11 @@ function desenharDepois(div, dados, layout) {
   });
 }
 
-function blocoViolencia(ind) {
-  const municipios = Object.entries(ind.municipios);
+/** Violência na comarca inteira (cidade = null) ou numa cidade só. */
+function blocoViolencia(ind, cidade = null) {
+  const todos = Object.entries(ind.municipios);
+  const municipios = cidade ? todos.filter(([nome]) => nome === cidade) : todos;
+  const onde = cidade ? `em ${cidade}` : "na comarca";
   const meses = ind.meses;
   const bloco = blocoRetrato(null,
     `Crimes contra a vida e outros eventos registrados pelas polícias, mês a mês, de ${mesBr(meses[0])} a ${mesBr(meses[meses.length - 1])}. ` +
@@ -1102,7 +1136,32 @@ function blocoViolencia(ind) {
   );
   bloco.append(resumo);
 
-  // Ano a ano: mortes violentas por tipo, na comarca
+  // Na comarca inteira, cada cidade numa linha: mortes violentas e taxa
+  if (!cidade && todos.length > 1) {
+    const porCidade = elemento("table", "retrato-tabela");
+    porCidade.title = dica([], `${fonteViolencia}; população: ${fontePopulacao}`);
+    const cabCidade = elemento("tr");
+    ["Município", "População", "Mortes violentas (12 meses)", "12 anteriores", "Tendência", "Por 100 mil"].forEach((x) => cabCidade.append(elemento("th", "", x)));
+    porCidade.append(elemento("thead"));
+    porCidade.tHead.append(cabCidade);
+    const corpoCidade = elemento("tbody");
+    for (const [nome, m] of todos) {
+      const serie = meses.map((_, i) => somar(CVLI.map((e) => m.violencia[e]?.[i])));
+      const va = variacao(ultimos(serie), anteriores(serie));
+      const t12 = taxa(ultimos(serie), m.populacao);
+      const tr = elemento("tr");
+      tr.append(elemento("td", "", nome), elemento("td", "", numeroBr(m.populacao || 0)), elemento("td", "", numeroBr(ultimos(serie))),
+        elemento("td", "", numeroBr(anteriores(serie))), elemento("td", va.classe, va.texto),
+        elemento("td", t12 > taxaGo ? "piora" : "", numeroBr(t12, 1)));
+      corpoCidade.append(tr);
+    }
+    porCidade.append(corpoCidade);
+    const rolagemCidade = elemento("div", "retrato-tabela-rolagem");
+    rolagemCidade.append(elemento("h4", "retrato-subtitulo", "Por município"), porCidade);
+    bloco.append(rolagemCidade);
+  }
+
+  // Ano a ano: mortes violentas por tipo
   const anos = [...new Set(meses.map((m) => m.slice(0, 4)))];
   const ultimoMes = meses[meses.length - 1];
   const rotuloAno = (a) => (a === ultimoMes.slice(0, 4) && !ultimoMes.endsWith("-12") ? `${a} (até ${mesBr(ultimoMes).split("/")[0]})` : a);
@@ -1116,7 +1175,7 @@ function blocoViolencia(ind) {
       hovertemplate: `${evento}: %{y}${rodapeGrafico(fonteViolencia)}<extra>%{x}</extra>`,
     };
   }), {
-    barmode: "stack", title: { text: "Mortes violentas por ano, na comarca", font: { size: 14 } },
+    barmode: "stack", title: { text: `Mortes violentas por ano, ${onde}`, font: { size: 14 } },
     margin: { l: 40, r: 10, t: 40, b: 40 }, xaxis: { type: "category", gridcolor: corGrade },
     yaxis: { gridcolor: corGrade, rangemode: "tozero" },
     legend: { orientation: "h", y: -0.18 },
@@ -1126,7 +1185,7 @@ function blocoViolencia(ind) {
   const tabela = elemento("table", "retrato-tabela");
   tabela.title = dica([], `${fonteViolencia}; população: ${fontePopulacao}`);
   const cab = elemento("tr");
-  ["Evento", "12 meses", "12 anteriores", "Tendência", "Por 100 mil", "Goiás"].forEach((t) => cab.append(elemento("th", "", t)));
+  [`Evento, ${onde}`, "12 meses", "12 anteriores", "Tendência", "Por 100 mil", "Goiás"].forEach((t) => cab.append(elemento("th", "", t)));
   tabela.append(elemento("thead"));
   tabela.tHead.append(cab);
   const corpo = elemento("tbody");
@@ -1158,8 +1217,8 @@ function blocoViolencia(ind) {
   return bloco;
 }
 
-/** Violência na comarca, abaixo das instituições (a qualidade e a lotação de cada instituição
- * aparecem nela mesma, na lista). */
+/** Violência na comarca, abaixo das instituições: fechada de início, abre pelo título. Com mais de
+ * uma cidade, dá para ver a comarca inteira ou cada cidade. */
 function painelRetrato(dados) {
   const painel = elemento("section", "painel secao retrato");
   painel.style.setProperty("--cor", "#c92a2a");
@@ -1169,11 +1228,35 @@ function painelRetrato(dados) {
     painel.append(elemento("p", "vazio", "Os dados de segurança pública da comarca ainda não estão disponíveis."));
     return painel;
   }
-  if (dados.municipios?.length > 1) painel.append(elemento("p", "nota nota-local", juntarNomes(dados.municipios)));
-  if (ind) painel.append(blocoViolencia(ind));
-  const fontes = [ind?.fontes?.violencia, ind?.fontes?.populacao].filter(Boolean);
-  painel.append(elemento("p", "nota instituicoes-fontes", `Fontes: ${fontes.join("; ")}.`));
-  return painel;
+  // Os gráficos precisam da largura: o conteúdo só é montado quando o painel abre
+  let montado = false;
+  return tornarRecolhivel(painel, (aberto, corpo) => {
+    if (!aberto || montado) return;
+    montado = true;
+    const cidades = Object.keys(ind.municipios);
+    const area = elemento("div");
+    const mostrar = (cidade) => area.replaceChildren(blocoViolencia(ind, cidade));
+    if (cidades.length > 1) {
+      corpo.append(elemento("p", "nota nota-local", juntarNomes(cidades)));
+      const escolha = elemento("div", "alternador escolha-cidade");
+      escolha.setAttribute("role", "group");
+      escolha.setAttribute("aria-label", "Ver a comarca inteira ou uma cidade");
+      [["", "Comarca inteira"], ...cidades.map((c) => [c, c])].forEach(([valor, rotulo], i) => {
+        const b = elemento("button", i ? "" : "ativo", rotulo);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          escolha.querySelectorAll("button").forEach((x) => x.classList.toggle("ativo", x === b));
+          mostrar(valor || null);
+        });
+        escolha.append(b);
+      });
+      corpo.append(escolha);
+    }
+    corpo.append(area);
+    mostrar(null);
+    const fontes = [ind.fontes?.violencia, ind.fontes?.populacao].filter(Boolean);
+    corpo.append(elemento("p", "nota instituicoes-fontes", `Fontes: ${fontes.join("; ")}.`));
+  });
 }
 
 /** Câmaras de vereadores da comarca: principais notícias e, onde publicadas, as sessões. */
@@ -1241,10 +1324,41 @@ function painelCamara(nome, dados) {
     corpo.append(bloco(titulo, ...partes));
   }
   if (semAgenda.length) {
-    corpo.append(elemento("p", "vazio", `${semAgenda.length > 1 ? "As câmaras de" : "A Câmara de"} ${juntarNomes(semAgenda)} não ${semAgenda.length > 1 ? "publicam" : "publica"} a agenda das sessões nem a composição em formato aberto (SAPL do Interlegis); consulte o site oficial da câmara.`));
+    corpo.append(elemento("p", "vazio", `${semAgenda.length > 1 ? "As câmaras de" : "A Câmara de"} ${juntarNomes(semAgenda)} não ${semAgenda.length > 1 ? "publicam" : "publica"} a agenda das sessões em formato aberto (SAPL do Interlegis); consulte o site oficial da câmara.`));
+  }
+  // Composição: onde o SAPL não traz os vereadores, os eleitos em 2024 (TSE)
+  for (const cidade of dados.municipios) {
+    if (agendas[cidade]?.vereadores?.length) continue;
+    const eleitos = dados.eleitos?.[cidade];
+    const titulo = dados.municipios.length > 1 ? `Câmara de ${cidade}` : "";
+    if (eleitos?.length) {
+      corpo.append(blocoEleitos(eleitos, titulo));
+    } else if (dados.eleitos) {
+      corpo.append(elemento("p", "vazio", `${titulo ? `${titulo}: ` : ""}a composição não está disponível nos dados abertos do TSE; consulte o site oficial da câmara.`));
+    }
   }
   painel.append(corpo);
   return painel;
+}
+
+/** Vereadores eleitos em 2024 (dados abertos do TSE), para as câmaras sem a composição no SAPL. */
+function blocoEleitos(eleitos, titulo) {
+  const div = elemento("div", "vereadores");
+  div.append(elemento("h4", "", `${titulo ? `${titulo} · ` : ""}Vereadores eleitos em 2024 (${eleitos.length})`));
+  const ul = elemento("ul", "vereadores-lista");
+  for (const v of eleitos) {
+    const li = elemento("li");
+    const texto = elemento("span", "vereador-texto");
+    texto.append(elemento("span", "vereador-nome", v.nome), elemento("span", "etiqueta", v.partido));
+    li.append(elemento("span", "vereador-foto", v.nome[0] || "?"), texto);
+    ul.append(li);
+  }
+  div.append(ul);
+  const fonte = elemento("p", "nota",
+    "Eleitos em 2024, pelos dados abertos do TSE. A câmara não publica a composição em formato aberto: licenças, suplentes em exercício e a Mesa Diretora não aparecem aqui; confira no site oficial da câmara.");
+  fonte.title = AVISO_DADOS;
+  div.append(fonte);
+  return div;
 }
 
 /** Vereadores no exercício do mandato, com foto, o presidente e o vice primeiro (SAPL da Câmara). */

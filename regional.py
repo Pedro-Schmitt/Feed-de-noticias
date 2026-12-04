@@ -25,6 +25,7 @@ import indicadores
 import informativos
 import instituicoes
 import radar
+import vereadores
 
 TIMEOUT = 30
 LISTA_PROMOTORIAS = ("https://www.mpgo.mp.br/portal/arquivos/2024/09/25/14_38_13_51_Lista_das_Promotorias_de_"
@@ -534,7 +535,9 @@ def arquivo_do_local(local, dados, agendas):
     if local["tipo"] == "camara":
         dados = {"nome": local["nome"], "tipo": "camara", "municipios": local["municipios"],
                  **(dados or {"noticias": None}),
-                 "agendas": {c: agendas.get(c) for c in local["municipios"] if c in agendas}}
+                 "agendas": {c: agendas.get(c) for c in local["municipios"] if c in agendas},
+                 # Composição pelos eleitos em 2024 (TSE), para as câmaras sem os vereadores no SAPL
+                 "eleitos": {c: vereadores.eleitos(c) for c in local["municipios"]}}
     return dados
 
 

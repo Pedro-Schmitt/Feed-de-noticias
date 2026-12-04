@@ -823,7 +823,7 @@ footer { padding-bottom: 24px; }
 .instituicoes-grupo { border: 1px solid var(--borda); border-radius: 12px; padding: 0 14px; }
 .instituicoes-grupo > summary {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 12px 0; cursor: pointer; font-weight: 600; list-style: none;
+  padding: 12px 0; cursor: pointer; font-weight: 400; list-style: none;
 }
 .instituicoes-grupo > summary::-webkit-details-marker { display: none; }
 .instituicoes-grupo > summary::before { content: "▸"; color: var(--cor); flex: none; transition: transform 0.15s; }
@@ -879,36 +879,32 @@ footer { padding-bottom: 24px; }
 
 /* --- Página única com índice lateral: Brasil e Mundo, Sua região, MPGO, Novidades Legislativas, Jurisprudência e Cotações --- */
 .pagina-partes {
-  display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 20px;
+  display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 18px;
   align-items: start; margin-top: 24px;
 }
-/* Recolhido, só a letra de cada parte; ao passar o mouse, abre por cima do conteúdo */
+/* Recolhido, só a faixa com a cor de cada parte; ao passar o mouse, abre por cima do conteúdo */
 .indice {
   position: sticky; top: 16px; z-index: 30;
   display: flex; flex-direction: column; gap: 4px;
-  width: 52px; padding: 5px; overflow: hidden;
-  background: var(--painel); border: 1px solid var(--borda); border-radius: 14px;
+  width: 26px; padding: 4px; overflow: hidden;
+  background: var(--painel); border: 1px solid var(--borda); border-radius: 10px;
   transition: width 0.18s ease, box-shadow 0.18s ease;
 }
 .indice:hover, .indice:has(a:focus-visible) {
-  width: 250px;
+  width: 240px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
 }
 .indice a {
-  display: flex; align-items: center; gap: 10px;
-  padding: 8px 6px 8px 4px; border-radius: 9px;
-  border-left: 4px solid var(--cor-parte);
+  display: flex; align-items: center; min-height: 34px;
+  padding: 0 10px 0 8px; border-radius: 6px;
+  border-left: 5px solid var(--cor-parte);
   font-size: 0.92rem; font-weight: 600; line-height: 1.2; color: var(--suave);
   white-space: nowrap;
-}
-.indice-marca {
-  flex: none; width: 24px; text-align: center;
-  font-weight: 800; font-size: 0.95rem; color: var(--cor-parte);
 }
 .indice-rotulo { opacity: 0; transition: opacity 0.15s ease; }
 .indice:hover .indice-rotulo, .indice:has(a:focus-visible) .indice-rotulo { opacity: 1; }
 .indice a:hover { color: var(--texto); background: color-mix(in srgb, var(--cor-parte) 9%, transparent); }
-.indice a.ativo { color: var(--texto); background: color-mix(in srgb, var(--cor-parte) 18%, transparent); }
+.indice a.ativo { color: var(--texto); background: color-mix(in srgb, var(--cor-parte) 22%, transparent); }
 .parte { scroll-margin-top: 16px; }
 .partes > .parte + .parte { margin-top: 36px; }
 .parte > .area:first-child { margin-top: 0; }
@@ -919,8 +915,7 @@ footer { padding-bottom: 24px; }
     padding: 8px 0; border: 0; border-bottom: 1px solid var(--borda); border-radius: 0;
     background: var(--fundo); box-shadow: none;
   }
-  .indice a { flex: none; padding: 6px 12px 6px 9px; border-radius: 0 999px 999px 0; font-size: 0.85rem; }
-  .indice-marca { display: none; }
+  .indice a { flex: none; min-height: 0; padding: 6px 12px 6px 9px; border-radius: 0 999px 999px 0; font-size: 0.85rem; }
   .indice-rotulo { opacity: 1; }
   .parte { scroll-margin-top: 64px; }
   .partes > .parte:first-child > .area:first-child { margin-top: 16px; }
@@ -1038,3 +1033,23 @@ footer { padding-bottom: 24px; }
 .vereador-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; font-size: 0.8rem; line-height: 1.25; }
 .vereador-texto a { color: var(--texto); font-weight: 600; }
 .vereador-texto a:hover { color: var(--cor); text-decoration: underline; }
+
+/* --- Painéis que abrem e fecham pelo título (instituições, violência) --- */
+.recolhivel > h2 { margin-bottom: 0; }
+.recolhivel.aberto > h2 { margin-bottom: 12px; }
+.recolhivel-botao {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: inherit; text-align: left;
+}
+.recolhivel-acao {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--cor) 45%, transparent); color: var(--cor);
+}
+.recolhivel-acao::after { content: "▾"; transition: transform 0.15s; }
+.recolhivel.aberto .recolhivel-acao::after { transform: rotate(180deg); }
+.recolhivel-botao:hover .recolhivel-acao { background: color-mix(in srgb, var(--cor) 10%, transparent); }
+.escolha-cidade { flex-wrap: wrap; margin: 10px 0 4px; }
+.retrato-subtitulo { margin: 14px 0 4px; font-size: 0.9rem; }
+.vereador-nome { color: var(--texto); font-weight: 600; }
